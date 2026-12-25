@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Soft-Board Mood Board</title>
+<meta name="description" content="A cozy digital mood board and scrapbook with boards, folders, built-in stickers and sticker sheet import. Saves in your browser only.">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Trebuchet MS", system-ui, sans-serif; color: #5a2a48; background: #f9eef4; overflow: hidden; }
+  .side { position: fixed; left: 0; top: 0; bottom: 0; width: 270px; background: #fff; box-shadow: 4px 0 20px rgba(90,42,72,.12); z-index: 60; display: flex; flex-direction: column; }
+  .side-head { padding: 16px 16px 6px; font-size: 20px; font-weight: bold; color: #e0457b; }
+  .tabs { display: flex; gap: 6px; padding: 4px 12px 10px; }
+  .tab { flex: 1; font: inherit; font-size: 14px; padding: 8px; border-radius: 999px; border: 2px solid #f5b5cf; background: #fff; color: #e0457b; cursor: pointer; font-weight: bold; }
+  .tab.on { background: #e0457b; color: #fff; }
+  .side-body { flex: 1; overflow: auto; padding: 4px 12px 16px; }
+  .sec { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; opacity: .6; margin: 14px 4px 6px; }
+  .row { display: flex; align-items: center; gap: 6px; padding: 7px 8px; border-radius: 12px; cursor: pointer; font-size: 14px; }
+  .row:hover { background: #fdf0f6; }
+  .row.on { background: #ffd6e7; font-weight: bold; }
+  .row .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row small { opacity: .6; font-size: 11px; }
+  .indent { padding-left: 14px; }
+  .folder { margin-top: 4px; }
+  .mini { background: none; border: none; cursor: pointer; font-size: 13px; padding: 2px 5px; color: #8e2a4e; border-radius: 6px; font: inherit; }
+  .mini:hover { background: #ffe4ef; }
+  .move { font: inherit; font-size: 12px; border: 1px solid #f5b5cf; border-radius: 8px; background: #fff; color: #5a2a48; max-width: 92px; }
+  .hint { font-size: 12px; opacity: .65; margin: 6px 4px; }
+  .sgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .sbox { position: relative; }
+  .sitem { width: 100%; aspect-ratio: 1; background: #fdf0f6; border-radius: 10px; padding: 4px; cursor: grab; display: flex; align-items: center; justify-content: center; border: none; }
+  .sitem svg, .sitem img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .sbox .x { position: absolute; top: -4px; right: -4px; background: #fff; border-radius: 50%; box-shadow: 0 1px 3px rgba(0,0,0,.2); padding: 0 5px; font-size: 11px; }
+  .toolbar { position: fixed; top: 12px; left: 290px; right: 12px; z-index: 50; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; background: rgba(255,255,255,.95); padding: 8px 12px; border-radius: 24px; box-shadow: 0 8px 24px rgba(90,42,72,.2); }
+  .bname { font-weight: bold; color: #e0457b; margin-right: 6px; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .btn { display: inline-block; font: inherit; font-size: 14px; background: #e0457b; color: #fff; border: none; border-radius: 999px; padding: 8px 14px; cursor: pointer; font-weight: bold; box-shadow: 0 3px 0 #b02e5c; }
+  .btn:active { transform: translateY(2px); box-shadow: none; }
+  .btn.ghost { background: #fff; color: #e0457b; box-shadow: 0 3px 0 #f1c2d4; }
+  .btn.danger { background: #8e2a4e; }
+  .btn.sm { padding: 6px 10px; font-size: 13px; }
+  .sel { font: inherit; font-size: 14px; padding: 7px 10px; border-radius: 999px; border: 2px solid #f5b5cf; background: #fff; color: #5a2a48; }
+  .stage { position: fixed; top: 84px; left: 270px; right: 0; bottom: 0; overflow: auto; padding: 20px; }
+  .board { position: relative; width: 1600px; height: 1000px; border-radius: 14px; box-shadow: inset 0 0 40px rgba(0,0,0,.15), 0 8px 30px rgba(0,0,0,.2); }
+  .item { position: absolute; touch-action: none; cursor: move; user-select: none; }
+  .item.sel { outline: 2px dashed #e0457b; outline-offset: 6px; }
+  .item svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .handle { position: absolute; background: #fff; border: 2px solid #e0457b; border-radius: 50%; width: 14px; height: 14px; z-index: 2; }
+  .handle.rz { right: -9px; bottom: -9px; cursor: nwse-resize; }
+  .handle.rot { left: 50%; top: -38px; transform: translateX(-50%); width: 20px; height: 20px; cursor: grab; }
+  .photo { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; box-sizing: border-box; }
+  .imgwrap { flex: 1; position: relative; overflow: hidden; min-height: 0; }
+  .imgwrap img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .caption { border: none; background: transparent; text-align: center; font: inherit; font-size: 16px; margin-top: 6px; outline: none; color: #5a2a48; width: 100%; }
+  .tape { position: absolute; top: -12px; left: 50%; width: 96px; height: 28px; margin-left: -48px; transform: rotate(-4deg); opacity: .85; border-left: 6px dotted rgba(255,255,255,.7); border-right: 6px dotted rgba(255,255,255,.7); box-shadow: 0 1px 2px rgba(0,0,0,.1); pointer-events: none; }
+  .pin { position: absolute; top: 8px; left: 50%; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ff8a80, #d32f2f 60%, #8e0000); box-shadow: 0 3px 4px rgba(0,0,0,.35); pointer-events: none; }
+  .txt { width: 100%; height: 100%; border: none; background: transparent; resize: none; outline: none; font-family: inherit; line-height: 1.4; padding: 0; }
+  .inspector { position: fixed; right: 14px; top: 96px; width: 240px; max-height: 75vh; overflow: auto; background: #fff; border-radius: 18px; padding: 14px; box-shadow: 0 8px 24px rgba(90,42,72,.2); z-index: 40; font-size: 14px; }
+  .inspector h4 { margin: 0 0 6px; }
+  .inspector label { display: block; margin: 10px 0 4px; }
+  .inspector input[type=range] { width: 100%; }
+  .inspector .sel { width: 100%; }
+  .row2 { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .sws { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+  .sw { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #ddd; cursor: pointer; padding: 0; }
+  .sw.on { box-shadow: 0 0 0 2px #e0457b; }
+  .overlay { position: fixed; inset: 0; background: rgba(40,10,30,.45); display: flex; align-items: center; justify-content: center; z-index: 100; }
+  .modal { background: #fff; border-radius: 20px; padding: 22px; width: min(460px, 92vw); box-shadow: 0 12px 40px rgba(0,0,0,.3); }
+  .modal h3 { margin: 0 0 6px; }
+  .modal input { width: 100%; padding: 10px; border-radius: 12px; border: 2px solid #f5b5cf; font: inherit; margin: 10px 0; }
+  .modal .row2 { justify-content: flex-end; }
+  .preview { max-width: 100%; max-height: 60vh; border-radius: 12px; display: block; margin: 8px 0; }
+  .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #5a2a48; color: #fff; padding: 10px 18px; border-radius: 999px; z-index: 200; font-size: 14px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useRef } = React;
+
+const STORE_KEY = 'softboard:v1';
+const uid = () => Math.random().toString(36).slice(2, 10);
+
+const BGS = {
+  cork:   { label: 'Cork board', css: { backgroundColor: '#c9975f', backgroundImage: 'radial-gradient(rgba(80,45,15,.28) 1.2px, transparent 1.6px), radial-gradient(rgba(255,235,190,.22) 1px, transparent 1.4px)', backgroundSize: '7px 7px, 13px 13px' } },
+  paper:  { label: 'Cream paper', css: { backgroundColor: '#f7efdc', backgroundImage: 'repeating-linear-gradient(0deg, rgba(120,90,50,.07) 0 1px, transparent 1px 28px)' } },
+  grid:   { label: 'Pastel grid', css: { backgroundColor: '#fdeff6', backgroundImage: 'linear-gradient(rgba(224,69,123,.14) 1px, transparent 1px), linear-gradient(90deg, rgba(224,69,123,.14) 1px, transparent 1px)', backgroundSize: '40px 40px' } },
+  velvet: { label: 'Dark velvet', css: { background: 'radial-gradient(ellipse at center, #4a2860 0%, #22102e 70%, #120818 100%)' } }
+};
+const FONTS = ['Georgia', 'Courier New', 'Trebuchet MS', 'Comic Sans MS', 'Verdana', 'cursive'];
+const TEXT_COLORS = ['#5a2a48', '#e0457b', '#2b2b2b', '#ffffff', '#3a7bd5', '#2e9e6a'];
+const PAPERS = ['#ffffff', '#fff3b0', '#ffd6e7', '#d8f3dc', '#d9e8ff', '#e9dcff', '#fde2c4', '#e0457b'];
+const TAPES = ['#ffd6e7', '#c4f5e0', '#fff1a8', '#cfe8ff', '#e9dcff'];
+const TORN = 'polygon(0 3%, 6% 0, 12% 4%, 20% 0, 30% 3%, 40% 0, 52% 4%, 60% 0, 72% 3%, 82% 0, 92% 4%, 100% 1%, 98% 14%, 100% 28%, 97% 42%, 100% 58%, 98% 72%, 100% 88%, 96% 100%, 84% 97%, 72% 100%, 60% 96%, 48% 100%, 36% 97%, 24% 100%, 12% 96%, 0 100%, 3% 86%, 0 72%, 3% 58%, 0 42%, 3% 28%, 0 14%)';
+const TYPE_LABEL = { photo: 'Photo', note: 'Note', sticky: 'Sticky note', quote: 'Quote card', sticker: 'Sticker' };
+
+// ---------- Built-in stickers (100, drawn in SVG) ----------
+const W = inner => '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">' + inner + '</svg>';
+const HEART = 'M50 88 C10 60 4 34 24 22 C37 14 47 22 50 32 C53 22 63 14 76 22 C96 34 90 60 50 88Z';
+const STAR = '50,5 61,38 96,38 68,58 79,92 50,72 21,92 32,58 4,38 39,38';
+const SPARK = 'M50 2 L60 40 L98 50 L60 60 L50 98 L40 60 L2 50 L40 40Z';
+const LEAF = 'M0 0 C-18 -18 -18 -58 0 -88 C18 -58 18 -18 0 0Z';
+const P = { rose: '#ff8fb8', red: '#e0457b', lilac: '#c9b3f0', mint: '#b5ecd2', sun: '#ffe066', sky: '#a9d8ff', plum: '#8e2a4e', gold: '#d4a84b', peach: '#ffc9a3', navy: '#2f4a7a', sage: '#9fc9ad', cream: '#f7efdc' };
+const flower = (n, p, c) => {
+  let s = '';
+  for (let i = 0; i < n; i++) {
+    const a = 2 * Math.PI * i / n - Math.PI / 2;
+    s += '<circle cx="' + (50 + 24 * Math.cos(a)).toFixed(1) + '" cy="' + (50 + 24 * Math.sin(a)).toFixed(1) + '" r="' + (n > 5 ? 16 : 20) + '" fill="' + P[p] + '"/>';
+  }
+  return W(s + '<circle cx="50" cy="50" r="11" fill="' + P[c] + '"/>');
+};
+const stamp = (t, c) => W('<circle cx="50" cy="50" r="42" fill="' + P.cream + '" stroke="' + P[c] + '" stroke-width="5" stroke-dasharray="4 4"/><text x="50" y="57" font-family="Georgia, serif" font-weight="bold" font-size="' + (t.length > 4 ? 15 : 19) + '" text-anchor="middle" fill="' + P[c] + '">' + t + '</text>');
+const tape = (c, k) => W('<rect x="4" y="34" width="92" height="32" rx="2" fill="' + P[c] + '" opacity=".92"/>' + (k === 'stripes' ? [0,1,2,3,4,5,6,7,8,9,10].map(i => '<line x1="' + (12 + i * 8) + '" y1="34" x2="' + (12 + i * 8) + '" y2="66" stroke="#fff" stroke-width="2" opacity=".5"/>').join('') : ''));
+const DOODLES = [
+  c => '<path d="M8 50 H82 M64 32 L86 50 L64 68" fill="none" stroke="' + c + '" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>',
+  c => '<path d="M92 50 H18 M36 32 L14 50 L36 68" fill="none" stroke="' + c + '" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>',
+  c => '<path d="M50 92 V18 M32 36 L50 18 L68 36" fill="none" stroke="' + c + '" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>',
+  c => '<path d="M12 72 Q50 -10 88 60 M72 56 L88 62 L84 78" fill="none" stroke="' + c + '" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>',
+  c => '<path d="M4 60 Q14 40 24 60 T44 60 T64 60 T84 60 T98 60" fill="none" stroke="' + c + '" stroke-width="5" stroke-linecap="round"/>',
+  c => '<path d="M6 72 Q50 84 94 68" fill="none" stroke="' + c + '" stroke-width="7" stroke-linecap="round" opacity=".8"/>',
+  c => '<circle cx="50" cy="50" r="40" fill="none" stroke="' + c + '" stroke-width="4" stroke-dasharray="3 7" stroke-linecap="round"/>',
+  c => '<path d="M14 26 H86 V66 H40 L26 80 V66 H14 Z" fill="#fff" stroke="' + c + '" stroke-width="4" stroke-linejoin="round"/>',
+  c => '<path d="M8 50 H92" stroke="' + c + '" stroke-width="4" stroke-dasharray="2 8" stroke-linecap="round"/>',
+  c => '<path d="M50 14 L56 40 L84 40 L62 56 L70 84 L50 68 L30 84 L38 56 L16 40 L44 40Z" fill="none" stroke="' + c + '" stroke-width="4" stroke-linejoin="round"/>'
+];
+const DOODLE_COLORS = ['red', 'navy', 'plum', 'rose', 'gold'];
+const sunRays = () => { let s = ''; for (let i = 0; i < 8; i++) { const a = Math.PI * 2 * i / 8; s += '<line x1="' + (50 + 30 * Math.cos(a)).toFixed(1) + '" y1="' + (50 + 30 * Math.sin(a)).toFixed(1) + '" x2="' + (50 + 42 * Math.cos(a)).toFixed(1) + '" y2="' + (50 + 42 * Math.sin(a)).toFixed(1) + '" stroke="' + P.sun + '" stroke-width="6" stroke-linecap="round"/>'; } return s; };
+const sprig = c => { let s = '<path d="M50 96 Q48 50 52 6" stroke="#5a7d62" stroke-width="3" fill="none"/>'; for (let i = 0; i < 6; i++) { const y = 86 - i * 13; const side = i % 2 ? 1 : -1; s += '<g transform="translate(50 ' + y + ') rotate(' + (side * 50) + ') scale(.42)"><path d="' + LEAF + '" fill="' + P[c] + '"/></g>'; } return W(s); };
+const leafOne = (c, r) => W('<g transform="translate(50 92) rotate(' + r + ') scale(.9)"><path d="' + LEAF + '" fill="' + P[c] + '"/></g>');
+const bow = c => W('<path d="M50 50 L14 28 Q8 50 14 72 Z M50 50 L86 28 Q92 50 86 72 Z" fill="' + c + '"/><circle cx="50" cy="50" r="8" fill="' + c + '" stroke="#fff" stroke-width="2"/>');
+const frame = c => W('<rect x="8" y="8" width="84" height="84" rx="8" fill="' + P.cream + '" stroke="' + c + '" stroke-width="4" stroke-dasharray="8 5"/>');
+const ticket = c => W('<path d="M6 30 H94 V44 A8 8 0 0 0 94 60 V70 H6 V60 A8 8 0 0 0 6 44 Z" fill="' + c + '"/><line x1="70" y1="34" x2="70" y2="66" stroke="#fff" stroke-width="2" stroke-dasharray="4 4"/>');
+const label = (t, c) => W('<rect x="6" y="32" width="88" height="36" rx="18" fill="' + c + '"/><text x="50" y="56" font-family="Georgia, serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#fff">' + t + '</text>');
+const paperclip = c => W('<path d="M62 18 V72 A14 14 0 0 1 34 72 V30 A9 9 0 0 1 52 30 V66" fill="none" stroke="' + c + '" stroke-width="5" stroke-linecap="round"/>');
+const pin = c => W('<circle cx="50" cy="30" r="20" fill="' + c + '"/><circle cx="44" cy="24" r="6" fill="#fff" opacity=".5"/><path d="M46 46 L54 46 L52 92 L48 92 Z" fill="#9aa5b1"/>');
+const envelope = c => W('<rect x="8" y="26" width="84" height="54" rx="4" fill="' + P.cream + '" stroke="' + c + '" stroke-width="3"/><path d="M8 28 L50 60 L92 28" fill="none" stroke="' + c + '" stroke-width="3"/><path d="' + HEART + '" transform="translate(36 36) scale(.28)" fill="' + P.red + '"/>');
+const butterfly = c => W('<ellipse cx="30" cy="38" rx="22" ry="20" fill="' + c + '" opacity=".85"/><ellipse cx="70" cy="38" rx="22" ry="20" fill="' + c + '" opacity=".85"/><ellipse cx="32" cy="66" rx="16" ry="13" fill="' + c + '" opacity=".7"/><ellipse cx="68" cy="66" rx="16" ry="13" fill="' + c + '" opacity=".7"/><rect x="47" y="30" width="6" height="46" rx="3" fill="#5a2a48"/>');
+const keyIcon = c => W('<circle cx="30" cy="50" r="18" fill="none" stroke="' + c + '" stroke-width="8"/><path d="M46 50 H90 M76 50 V64 M86 50 V60" stroke="' + c + '" stroke-width="7" stroke-linecap="round" fill="none"/>');
+
+const CATS = [
+  { name: 'Hearts', items: ['rose', 'red', 'lilac', 'mint', 'sun', 'sky', 'plum', 'gold', 'peach', 'navy'].map(c => W('<path d="' + HEART + '" fill="' + P[c] + '"/>')) },
+  { name: 'Stars & sparkles', items: [
+    ...['sun', 'gold', 'rose', 'lilac', 'mint'].map(c => W('<polygon points="' + STAR + '" fill="' + P[c] + '" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>')),
+    ...['sky', 'lilac', 'rose', 'sun', 'red'].map(c => W('<path d="' + SPARK + '" fill="' + P[c] + '"/>'))
+  ] },
+  { name: 'Flowers', items: [[5,'rose','sun'],[6,'lilac','gold'],[8,'peach','red'],[5,'sky','sun'],[6,'red','cream'],[8,'mint','sun'],[5,'sun','red'],[6,'plum','gold'],[8,'rose','plum'],[5,'cream','gold']].map(a => flower(a[0], a[1], a[2])) },
+  { name: 'Botanicals', items: [
+    ...['sage', 'mint', 'lilac', 'sun'].map((c, i) => leafOne(c, i * 25 - 30)),
+    ...['sage', 'peach', 'rose', 'lilac', 'mint', 'sky'].map(c => sprig(c))
+  ] },
+  { name: 'Washi tape', items: [
+    ...['rose', 'mint', 'sun', 'lilac', 'sky'].map(c => tape(c, 'plain')),
+    ...['rose', 'mint', 'sun', 'lilac', 'sky'].map(c => tape(c, 'stripes'))
+  ] },
+  { name: 'Stamps', items: ['xoxo', 'love', 'hi', 'bloom', 'dear', 'mail', 'hello', 'joy', 'sweet', 'hug'].map((t, i) => stamp(t, ['red', 'plum', 'rose', 'gold', 'navy', 'sage', 'red', 'sun', 'rose', 'lilac'][i])) },
+  { name: 'Doodles & arrows', items: DOODLES.map((f, i) => W(f(P[DOODLE_COLORS[i % 5]]))) },
+  { name: 'Paper & pins', items: [
+    paperclip('#9aa5b1'), paperclip(P.gold),
+    pin(P.red), pin(P.sky), pin(P.mint),
+    envelope(P.peach), envelope(P.sky),
+    butterfly(P.lilac), butterfly(P.sky),
+    keyIcon(P.gold)
+  ] },
+  { name: 'Cute', items: [
+    W('<circle cx="34" cy="60" r="18" fill="' + P.sky + '"/><circle cx="58" cy="50" r="24" fill="' + P.sky + '"/><circle cx="76" cy="62" r="16" fill="' + P.sky + '"/><rect x="30" y="60" width="50" height="18" rx="9" fill="' + P.sky + '"/>'),
+    W('<path d="M62 12 A38 38 0 1 0 88 70 A30 30 0 1 1 62 12Z" fill="' + P.sun + '"/>'),
+    W(sunRays() + '<circle cx="50" cy="50" r="20" fill="' + P.sun + '"/>'),
+    W('<path d="M10 78 A40 40 0 0 1 90 78" fill="none" stroke="' + P.red + '" stroke-width="9"/><path d="M19 78 A31 31 0 0 1 81 78" fill="none" stroke="' + P.sun + '" stroke-width="9"/><path d="M28 78 A22 22 0 0 1 72 78" fill="none" stroke="' + P.sky + '" stroke-width="9"/>'),
+    W('<path d="M50 14 Q56 40 36 70 M50 14 Q56 40 68 66" fill="none" stroke="#5a7d62" stroke-width="3"/><circle cx="34" cy="74" r="16" fill="' + P.red + '"/><circle cx="68" cy="70" r="16" fill="' + P.plum + '"/>'),
+    W('<circle cx="50" cy="50" r="24" fill="' + P.rose + '"/><path d="M26 50 L8 36 L8 64Z M74 50 L92 36 L92 64Z" fill="' + P.rose + '"/><path d="M36 36 L64 64 M64 36 L36 64" stroke="#fff" stroke-width="5" opacity=".5"/>'),
+    W('<path d="M10 52 Q10 14 50 14 Q90 14 90 52 Z" fill="' + P.red + '"/><rect x="38" y="50" width="24" height="36" rx="8" fill="' + P.cream + '"/><circle cx="30" cy="34" r="5" fill="#fff"/><circle cx="60" cy="26" r="4" fill="#fff"/><circle cx="70" cy="40" r="3.5" fill="#fff"/>'),
+    W('<path d="M32 56 L50 94 L68 56 Z" fill="' + P.peach + '"/><circle cx="36" cy="40" r="18" fill="' + P.rose + '"/><circle cx="64" cy="40" r="18" fill="' + P.mint + '"/><circle cx="50" cy="26" r="16" fill="' + P.lilac + '"/>'),
+    W('<path d="M24 56 H76 L70 90 H30 Z" fill="' + P.sky + '"/><path d="M20 56 Q50 66 80 56 L76 44 H24 Z" fill="' + P.lilac + '"/><path d="M26 44 Q28 14 50 16 Q72 14 74 44 Z" fill="' + P.rose + '"/><circle cx="50" cy="16" r="5" fill="' + P.red + '"/>'),
+    W('<path d="M14 72 L8 34 L34 52 L50 20 L66 52 L92 34 L86 72 Z" fill="' + P.gold + '"/><rect x="14" y="72" width="72" height="12" rx="3" fill="' + P.gold + '"/><circle cx="50" cy="20" r="5" fill="' + P.red + '"/>')
+  ] },
+  { name: 'Ribbons & frames', items: [
+    bow(P.red), bow(P.navy), bow(P.sky),
+    frame(P.gold), frame(P.rose), frame(P.navy),
+    ticket(P.mint), ticket(P.sun),
+    label('BFF', P.plum), label('NEW', P.rose)
+  ] }
+];
+
+// Original simple sticker set kept so older boards still render
+const OLD_STICKERS = {
+  star: W('<polygon points="' + STAR + '" fill="#ffd54f" stroke="#e0a800" stroke-width="2"/>'),
+  heart: W('<path d="' + HEART + '" fill="#ff8fb8"/>'),
+  sparkle: W('<path d="' + SPARK + '" fill="#d9c2ff" stroke="#b9a0ec" stroke-width="2"/>'),
+  washi: W('<rect x="0" y="34" width="100" height="32" fill="#c4f5e0" opacity=".9"/><line x1="0" y1="50" x2="100" y2="50" stroke="#fff" stroke-width="2" stroke-dasharray="6 6" opacity=".8"/>'),
+  arrow: W(DOODLES[0](P.red)),
+  clip: paperclip('#9aa5b1'),
+  leaf: W('<path d="M50 96 C18 70 18 28 50 4 C82 28 82 70 50 96Z" fill="#8fd19e"/><path d="M50 96 V30" stroke="#2e7d4f" stroke-width="3" fill="none"/>')
+};
+const STICKER_MAP = { ...OLD_STICKERS };
+const BUILTIN = [];
+CATS.forEach((cat, ci) => cat.items.forEach((svg, ii) => {
+  const key = 'c' + ci + '-' + ii;
+  STICKER_MAP[key] = svg;
+  BUILTIN.push({ key, svg, cat: ci });
+}));
+
+const PRESETS = {
+  note:   { w: 230, h: 190, font: 'Georgia', color: '#5a2a48', bg: '#ffffff', size: 18, text: '' },
+  sticky: { w: 210, h: 210, rot: -2, font: 'Comic Sans MS', color: '#2b2b2b', bg: '#fff3b0', size: 18, text: '' },
+  quote:  { w: 320, h: 170, font: 'Georgia', color: '#ffffff', bg: '#e0457b', size: 24, text: '\u201CYour favorite quote here\u201D' }
+};
+
+function defaultStore() {
+  return { currentId: 'b1', folders: [], stickers: [], boards: [{ id: 'b1', name: 'My First Board', bg: 'cork', folderId: null, lastOpened: Date.now(), items: [
+    { id: 'welcome', type: 'sticky', x: 120, y: 110, w: 240, h: 200, rot: -3, z: 1, text: 'Welcome! Pick a board from the sidebar, then add photos, notes and stickers. Drag, resize and rotate anything.', font: 'Comic Sans MS', color: '#2b2b2b', bg: '#fff3b0', size: 18 }
+  ] }] };
+}
+function loadStore() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) {
+      const s = JSON.parse(raw);
+      if (s && Array.isArray(s.boards) && s.boards.length) {
+        s.folders = Array.isArray(s.folders) ? s.folders : [];
+        s.stickers = Array.isArray(s.stickers) ? s.stickers : [];
+        s.boards = s.boards.map(b => ({ folderId: null, lastOpened: 0, ...b }));
+        if (!s.boards.find(b => b.id === s.currentId)) s.currentId = s.boards[0].id;
+        return s;
+      }
+    }
+  } catch (e) { /* fall back to default */ }
+  return defaultStore();
+}
+function spot() { return { x: 260 + Math.round(Math.random() * 280), y: 180 + Math.round(Math.random() * 200) }; }
+
+function readImage(file) {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onerror = reject;
+    fr.onload = () => {
+      const img = new Image();
+      img.onerror = reject;
+      img.onload = () => {
+        const sc = Math.min(1, 900 / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL('image/jpeg', 0.85));
+      };
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+
+// Cuts individual stickers out of a sheet photo. The background is read from the top-left corner,
+// nearby pieces are grouped, and each group is saved as a transparent image.
+function cutSheet(file) {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onerror = reject;
+    fr.onload = () => {
+      const img = new Image();
+      img.onerror = reject;
+      img.onload = () => {
+        const sc = Math.min(1, 1400 / Math.max(img.width, img.height));
+        const W0 = Math.round(img.width * sc), H0 = Math.round(img.height * sc);
+        const c = document.createElement('canvas');
+        c.width = W0; c.height = H0;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(img, 0, 0, W0, H0);
+        const d = ctx.getImageData(0, 0, W0, H0).data;
+        const br = d[0], bg = d[1], bb = d[2];
+        const isBg = i => d[i + 3] < 20 || (Math.abs(d[i] - br) + Math.abs(d[i + 1] - bg) + Math.abs(d[i + 2] - bb) < 45);
+        const S = 3, gw = Math.ceil(W0 / S), gh = Math.ceil(H0 / S);
+        const fg = new Uint8Array(gw * gh);
+        for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) {
+          let hit = 0;
+          for (let y = gy * S; y < Math.min(H0, gy * S + S) && !hit; y++)
+            for (let x = gx * S; x < Math.min(W0, gx * S + S); x++) {
+              if (!isBg((y * W0 + x) * 4)) { hit = 1; break; }
+            }
+          fg[gy * gw + gx] = hit;
+        }
+        const lab = new Int32Array(gw * gh).fill(-1);
+        const q = new Int32Array(gw * gh);
+        const comps = [];
+        for (let s = 0; s < gw * gh; s++) {
+          if (!fg[s] || lab[s] >= 0) continue;
+          const id = comps.length;
+          let head = 0, tail = 0;
+          q[tail++] = s; lab[s] = id;
+          const cmp = { minx: gw, maxx: 0, miny: gh, maxy: 0, n: 0 };
+          while (head < tail) {
+            const p = q[head++];
+            const py = Math.floor(p / gw), px = p % gw;
+            cmp.n++;
+            if (px < cmp.minx) cmp.minx = px;
+            if (px > cmp.maxx) cmp.maxx = px;
+            if (py < cmp.miny) cmp.miny = py;
+            if (py > cmp.maxy) cmp.maxy = py;
+            for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+              const nx = px + dx, ny = py + dy;
+              if (nx < 0 || ny < 0 || nx >= gw || ny >= gh) continue;
+              const n = ny * gw + nx;
+              if (fg[n] && lab[n] < 0) { lab[n] = id; q[tail++] = n; }
+            }
+          }
+          comps.push(cmp);
+        }
+        const out = [];
+        for (const cmp of comps) {
+          if (cmp.n < 15) continue;
+          const x0 = Math.max(0, cmp.minx * S - 4), y0 = Math.max(0, cmp.miny * S - 4);
+          const x1 = Math.min(W0, (cmp.maxx + 1) * S + 4), y1 = Math.min(H0, (cmp.maxy + 1) * S + 4);
+          const w = x1 - x0, h = y1 - y0;
+          const k = Math.min(1, 180 / Math.max(w, h));
+          const cw = Math.max(1, Math.round(w * k)), ch = Math.max(1, Math.round(h * k));
+          const oc = document.createElement('canvas');
+          oc.width = cw; oc.height = ch;
+          const octx = oc.getContext('2d');
+          octx.drawImage(c, x0, y0, w, h, 0, 0, cw, ch);
+          const px = octx.getImageData(0, 0, cw, ch);
+          for (let i = 0; i < px.data.length; i += 4) {
+            if (px.data[i] > 232 && px.data[i + 1] > 232 && px.data[i + 2] > 232) px.data[i + 3] = 0;
+          }
+          octx.putImageData(px, 0, 0);
+          out.push(oc.toDataURL('image/webp', 0.9));
+        }
+        resolve(out);
+      };
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+
+function Swatches({ list, value, onPick }) {
+  return <div className="sws">{list.map(c => (
+    <button key={c} className={'sw' + (value === c ? ' on' : '')} style={{ background: c }} onClick={() => onPick(c)} aria-label={c} />
+  ))}</div>;
+}
+
+function Modal({ title, children, onClose }) {
+  return <div className="overlay" onMouseDown={onClose}>
+    <div className="modal" onMouseDown={e => e.stopPropagation()}>
+      <h3>{title}</h3>
+      {children}
+    </div>
+  </div>;
+}
+
+function App() {
+  const [store, setStore] = useState(loadStore);
+  const [sel, setSel] = useState(null);
+  const [tab, setTab] = useState('boards');
+  const [catFilter, setCatFilter] = useState('all');
+  const [modal, setModal] = useState(null);
+  const [toast, setToast] = useState('');
+  const boardRef = useRef(null);
+
+  const board = store.boards.find(b => b.id === store.currentId) || store.boards[0];
+  const items = board.items;
+  const selItem = items.find(i => i.id === sel) || null;
+
+  function flash(msg) { setToast(msg); setTimeout(() => setToast(''), 3500); }
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); }
+      catch (e) { flash('Storage is full. Remove some stickers, photos or boards to keep saving.'); }
+    }, 300);
+    return () => clearTimeout(t);
+  }, [store]);
+
+  useEffect(() => {
+    const onKey = e => {
+      const tag = (e.target.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable) return;
+      if ((e.key === 'Delete' || e.key === 'Backspace') && sel) { e.preventDefault(); removeItem(sel); }
+      if (e.key === 'Escape') setSel(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  // ---- board items ----
+  function mutateBoard(fn) {
+    setStore(s => ({ ...s, boards: s.boards.map(b => b.id === s.currentId ? { ...b, items: fn(b.items) } : b) }));
+  }
+  function updateItem(id, patch) { mutateBoard(list => list.map(i => i.id === id ? { ...i, ...patch } : i)); }
+  function addItem(partial) {
+    const id = uid();
+    mutateBoard(list => {
+      const z = list.reduce((m, i) => Math.max(m, i.z || 0), 0) + 1;
+      return [...list, { rot: 0, ...partial, id, z }];
+    });
+    setSel(id);
+  }
+  function removeItem(id) { mutateBoard(list => list.filter(i => i.id !== id)); setSel(null); }
+  function layer(id, dir) {
+    mutateBoard(list => {
+      const zs = list.map(i => i.z || 0);
+      const target = dir > 0 ? Math.max(...zs) + 1 : Math.min(...zs) - 1;
+      return list.map(i => i.id === id ? { ...i, z: target } : i);
+    });
+  }
+  function duplicate(it) {
+    const { id, z, ...rest } = it;
+    addItem({ ...rest, x: it.x + 24, y: it.y + 24 });
+  }
+  function addPhoto(src, pos) {
+    const p = pos || spot();
+    addItem({ type: 'photo', src, x: p.x, y: p.y, w: 240, h: 280, frame: 'polaroid', accent: 'tape', tapeColor: '#ffd6e7', caption: '' });
+  }
+  function addText(type) { const p = spot(); addItem({ type, x: p.x, y: p.y, ...PRESETS[type] }); }
+  function addSticker(ref, pos) { const p = pos || spot(); addItem({ type: 'sticker', ...ref, x: p.x, y: p.y, w: 120, h: 120 }); }
+  function handleFile(file, pos) {
+    if (!file || !file.type.startsWith('image/')) { flash('Please choose an image file.'); return; }
+    readImage(file).then(src => addPhoto(src, pos)).catch(() => flash('Could not read that image.'));
+  }
+  function setBg(bg) {
+    setStore(s => ({ ...s, boards: s.boards.map(b => b.id === s.currentId ? { ...b, bg } : b) }));
+  }
+  function clearBoard() { mutateBoard(() => []); setSel(null); }
+
+  // ---- boards & folders (sidebar) ----
+  function openBoard(id) {
+    setStore(s => ({ ...s, currentId: id, boards: s.boards.map(b => b.id === id ? { ...b, lastOpened: Date.now() } : b) }));
+    setSel(null);
+  }
+  function createBoard(name, folderId) {
+    const id = uid();
+    setStore(s => ({ ...s, boards: [...s.boards, { id, name: name.trim() || 'Untitled board', bg: 'cork', items: [], folderId: folderId || null, lastOpened: Date.now() }], currentId: id }));
+    setSel(null);
+  }
+  function renameBoard(id, name) {
+    setStore(s => ({ ...s, boards: s.boards.map(b => b.id === id ? { ...b, name: name.trim() || b.name } : b) }));
+  }
+  function moveBoard(id, folderId) {
+    setStore(s => ({ ...s, boards: s.boards.map(b => b.id === id ? { ...b, folderId } : b) }));
+  }
+  function removeBoard(id) {
+    setStore(s => {
+      let boards = s.boards.filter(b => b.id !== id);
+      if (!boards.length) boards = [{ id: uid(), name: 'My Board', bg: 'cork', items: [], folderId: null, lastOpened: Date.now() }];
+      const currentId = boards.find(b => b.id === s.currentId) ? s.currentId : boards[0].id;
+      return { ...s, boards, currentId };
+    });
+    setSel(null);
+  }
+  function createFolder(name) {
+    const id = uid();
+    setStore(s => ({ ...s, folders: [...s.folders, { id, name: name.trim() || 'New folder', open: true }] }));
+  }
+  function renameFolder(id, name) {
+    setStore(s => ({ ...s, folders: s.folders.map(f => f.id === id ? { ...f, name: name.trim() || f.name } : f) }));
+  }
+  function toggleFolder(id) {
+    setStore(s => ({ ...s, folders: s.folders.map(f => f.id === id ? { ...f, open: !f.open } : f) }));
+  }
+  function removeFolder(id) {
+    setStore(s => ({ ...s, folders: s.folders.filter(f => f.id !== id), boards: s.boards.map(b => b.folderId === id ? { ...b, folderId: null } : b) }));
+  }
+
+  // ---- sticker library ----
+  function addToLibrary(list) { setStore(s => ({ ...s, stickers: [...s.stickers, ...list] })); }
+  function removeFromLibrary(id) { setStore(s => ({ ...s, stickers: s.stickers.filter(x => x.id !== id) })); }
+  async function importSheets(files) {
+    let total = 0;
+    for (const f of files) {
+      try {
+        const srcs = await cutSheet(f);
+        addToLibrary(srcs.map((src, i) => ({ id: uid(), name: f.name + ' ' + (i + 1), src })));
+        total += srcs.length;
+      } catch (e) { flash('Could not read ' + f.name); }
+    }
+    if (total) flash('Added ' + total + ' stickers to My stickers');
+    else if (files.length) flash('No stickers found in that image. Try a sheet with a plain background.');
+  }
+
+  // ---- dragging, resizing, rotating ----
+  function startDrag(e, it, mode) {
+    if (e.button !== 0) return;
+    if (e.target.closest && e.target.closest('.noDrag')) return;
+    e.stopPropagation();
+    e.preventDefault();
+    setSel(it.id);
+    const sx = e.clientX, sy = e.clientY;
+    const o = { x: it.x, y: it.y, w: it.w, h: it.h };
+    const node = e.currentTarget.closest('.item');
+    const r = node.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const move = ev => {
+      if (mode === 'move') updateItem(it.id, { x: o.x + ev.clientX - sx, y: o.y + ev.clientY - sy });
+      else if (mode === 'resize') updateItem(it.id, { w: Math.max(40, o.w + ev.clientX - sx), h: Math.max(40, o.h + ev.clientY - sy) });
+      else if (mode === 'rotate') {
+        const ang = Math.atan2(ev.clientY - cy, ev.clientX - cx) * 180 / Math.PI + 90;
+        updateItem(it.id, { rot: Math.round(ang) });
+      }
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  }
+
+  function onDrop(e) {
+    e.preventDefault();
+    const r = boardRef.current.getBoundingClientRect();
+    const pos = { x: e.clientX - r.left - 50, y: e.clientY - r.top - 50 };
+    const raw = e.dataTransfer.getData('text/sticker');
+    if (raw) { try { addSticker(JSON.parse(raw), pos); } catch (err) { /* ignore */ } return; }
+    const f = [...e.dataTransfer.files].find(x => x.type.startsWith('image/'));
+    if (f) handleFile(f, pos);
+  }
+
+  function exportPng() {
+    setSel(null);
+    setTimeout(() => {
+      if (!window.html2canvas) { flash('Export tool did not load. Check your connection.'); return; }
+      window.html2canvas(boardRef.current, { backgroundColor: null, useCORS: true, scale: 1 })
+        .then(c => setModal({ type: 'preview', src: c.toDataURL('image/png') }))
+        .catch(() => flash('Export failed. Pictures from some web links block export; uploading them works better.'));
+    }, 80);
+  }
+
+  // ---- item rendering ----
+  function renderBody(it) {
+    if (it.type === 'photo') {
+      const frame = it.frame || 'polaroid';
+      const framed = frame === 'polaroid';
+      return <div className="photo" style={{
+        padding: framed ? '10px 10px 44px' : 0,
+        background: framed ? '#fff' : 'transparent',
+        boxShadow: frame === 'torn' ? 'none' : '0 6px 14px rgba(0,0,0,.22)',
+        filter: frame === 'torn' ? 'drop-shadow(0 6px 8px rgba(0,0,0,.25))' : 'none'
+      }}>
+        <div className="imgwrap" style={{ clipPath: frame === 'torn' ? TORN : 'none' }}>
+          <img src={it.src} alt="" draggable={false} />
+        </div>
+        {framed && <input className="noDrag caption" value={it.caption || ''} placeholder="caption" onChange={e => updateItem(it.id, { caption: e.target.value })} />}
+        {it.accent === 'tape' && <div className="tape" style={{ background: it.tapeColor || '#ffd6e7' }} />}
+        {it.accent === 'pin' && <div className="pin" />}
+      </div>;
+    }
+    if (it.type === 'sticker') {
+      if (it.src) return <img src={it.src} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block', pointerEvents: 'none' }} />;
+      return <div style={{ width: '100%', height: '100%' }} dangerouslySetInnerHTML={{ __html: STICKER_MAP[it.key] || '' }} />;
+    }
+    const isQuote = it.type === 'quote';
+    return <div style={{
+      height: '100%', boxSizing: 'border-box', padding: 12, background: it.bg,
+      borderRadius: isQuote ? 18 : 6, boxShadow: '0 6px 14px rgba(0,0,0,.2)',
+      display: 'flex', alignItems: isQuote ? 'center' : 'stretch'
+    }}>
+      <textarea className="noDrag txt" value={it.text || ''} onChange={e => updateItem(it.id, { text: e.target.value })}
+        style={{ fontFamily: it.font, color: it.color, fontSize: it.size, fontStyle: isQuote ? 'italic' : 'normal', textAlign: isQuote ? 'center' : 'left' }} />
+    </div>;
+  }
+
+  function renderItem(it) {
+    const isSel = sel === it.id;
+    return <div key={it.id} className={'item' + (isSel ? ' sel' : '')}
+      style={{ left: it.x, top: it.y, width: it.w, height: it.h, zIndex: it.z, transform: 'rotate(' + (it.rot || 0) + 'deg)' }}
+      onPointerDown={e => startDrag(e, it, 'move')}>
+      {renderBody(it)}
+      {isSel && <div className="handle rot" title="Rotate" onPointerDown={e => startDrag(e, it, 'rotate')} />}
+      {isSel && <div className="handle rz" title="Resize" onPointerDown={e => startDrag(e, it, 'resize')} />}
+    </div>;
+  }
+
+  function renderInspector(it) {
+    const isText = ['note', 'sticky', 'quote'].includes(it.type);
+    return <div className="inspector">
+      <h4>{TYPE_LABEL[it.type]}</h4>
+      <div className="row2">
+        <button className="btn sm" onClick={() => layer(it.id, 1)}>Bring forward</button>
+        <button className="btn sm ghost" onClick={() => layer(it.id, -1)}>Send back</button>
+      </div>
+      <div className="row2">
+        <button className="btn sm ghost" onClick={() => duplicate(it)}>Duplicate</button>
+        <button className="btn sm danger" onClick={() => removeItem(it.id)}>Delete</button>
+      </div>
+      <label>Rotation: {Math.round(it.rot || 0)}°
+        <input type="range" min="-180" max="180" value={it.rot || 0} onChange={e => updateItem(it.id, { rot: Number(e.target.value) })} />
+      </label>
+
+      {it.type === 'photo' && <>
+        <label>Frame
+          <select className="sel" value={it.frame || 'polaroid'} onChange={e => updateItem(it.id, { frame: e.target.value })}>
+            <option value="polaroid">Polaroid</option>
+            <option value="torn">Torn paper</option>
+            <option value="plain">Plain print</option>
+          </select>
+        </label>
+        <label>Accent
+          <select className="sel" value={it.accent || 'none'} onChange={e => updateItem(it.id, { accent: e.target.value })}>
+            <option value="none">None</option>
+            <option value="tape">Washi tape</option>
+            <option value="pin">Pushpin</option>
+          </select>
+        </label>
+        {it.accent === 'tape' && <>
+          <label>Tape color</label>
+          <Swatches list={TAPES} value={it.tapeColor} onPick={c => updateItem(it.id, { tapeColor: c })} />
+        </>}
+      </>}
+
+      {isText && <>
+        <label>Font
+          <select className="sel" value={it.font} onChange={e => updateItem(it.id, { font: e.target.value })}>
+            {FONTS.map(f => <option key={f} value={f}>{f}</option>)}
+          </select>
+        </label>
+        <label>Text size: {it.size}px
+          <input type="range" min="12" max="48" value={it.size} onChange={e => updateItem(it.id, { size: Number(e.target.value) })} />
+        </label>
+        <label>Text color</label>
+        <Swatches list={TEXT_COLORS} value={it.color} onPick={c => updateItem(it.id, { color: c })} />
+        <label>Background</label>
+        <Swatches list={PAPERS} value={it.bg} onPick={c => updateItem(it.id, { bg: c })} />
+      </>}
+
+      <p className="hint">Drag the bottom-right dot to resize, the top dot to rotate. Delete or Backspace removes it.</p>
+    </div>;
+  }
+
+  // ---- sidebar pieces ----
+  function renderBoardRow(b) {
+    return <div key={b.id} className={'row' + (b.id === store.currentId ? ' on' : '')} onClick={() => openBoard(b.id)}>
+      <span className="nm">{b.name}</span>
+      <select className="move" value={b.folderId || ''}
+        onClick={e => e.stopPropagation()}
+        onChange={e => { e.stopPropagation(); moveBoard(b.id, e.target.value || null); }}>
+        <option value="">Unfiled</option>
+        {store.folders.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
+      </select>
+      <button className="mini" title="Rename" onClick={e => { e.stopPropagation(); setModal({ type: 'rename', target: 'board', id: b.id, value: b.name }); }}>✎</button>
+      <button className="mini" title="Delete" onClick={e => { e.stopPropagation(); setModal({ type: 'delete', target: 'board', id: b.id }); }}>✕</button>
+    </div>;
+  }
+
+  function renderBoardsPanel() {
+    const recent = [...store.boards].sort((a, b) => (b.lastOpened || 0) - (a.lastOpened || 0)).slice(0, 5);
+    const unfiled = store.boards.filter(b => !b.folderId);
+    return <>
+      <div className="row2" style={{ margin: '4px 0 0' }}>
+        <button className="btn sm" onClick={() => setModal({ type: 'newBoard', value: '' })}>+ Board</button>
+        <button className="btn sm ghost" onClick={() => setModal({ type: 'newFolder', value: '' })}>+ Folder</button>
+      </div>
+
+      <div className="sec">Recent</div>
+      {recent.map(b => <div key={'r' + b.id} className={'row' + (b.id === store.currentId ? ' on' : '')} onClick={() => openBoard(b.id)}>
+        <span className="nm">{b.name}</span>
+        <small>{b.lastOpened ? new Date(b.lastOpened).toLocaleDateString() : ''}</small>
+      </div>)}
+
+      <div className="sec">Folders</div>
+      {store.folders.length === 0 && <p className="hint">No folders yet. Create one, then move boards into it.</p>}
+      {store.folders.map(f => {
+        const list = store.boards.filter(b => b.folderId === f.id);
+        return <div className="folder" key={f.id}>
+          <div className="row" onClick={() => toggleFolder(f.id)}>
+            <span>{f.open ? '▾' : '▸'}</span>
+            <span className="nm"><b>{f.name}</b> <small>({list.length})</small></span>
+            <button className="mini" title="Rename" onClick={e => { e.stopPropagation(); setModal({ type: 'rename', target: 'folder', id: f.id, value: f.name }); }}>✎</button>
+            <button className="mini" title="Delete" onClick={e => { e.stopPropagation(); setModal({ type: 'delete', target: 'folder', id: f.id }); }}>✕</button>
+          </div>
+          {f.open && <div className="indent">
+            {list.length ? list.map(renderBoardRow) : <div className="hint">Empty. Use a board's Unfiled dropdown to move it here.</div>}
+          </div>}
+        </div>;
+      })}
+
+      <div className="sec">Unfiled</div>
+      {unfiled.length ? unfiled.map(renderBoardRow) : <div className="hint">All boards are in folders.</div>}
+    </>;
+  }
+
+  function renderStickersPanel() {
+    const visible = catFilter === 'all' ? BUILTIN : BUILTIN.filter(x => x.cat === Number(catFilter));
+    return <>
+      <div className="sec">Built-in ({BUILTIN.length})</div>
+      <select className="sel" style={{ width: '100%' }} value={catFilter} onChange={e => setCatFilter(e.target.value)}>
+        <option value="all">All categories</option>
+        {CATS.map((c, i) => <option key={c.name} value={i}>{c.name}</option>)}
+      </select>
+      <div className="sgrid" style={{ marginTop: 8 }}>
+        {visible.map(x => <button key={x.key} className="sitem" draggable
+          onDragStart={e => { e.dataTransfer.setData('text/sticker', JSON.stringify({ key: x.key })); e.dataTransfer.effectAllowed = 'copy'; }}
+          onClick={() => addSticker({ key: x.key })} dangerouslySetInnerHTML={{ __html: x.svg }} />)}
+      </div>
+
+      <div className="sec">My stickers ({store.stickers.length})</div>
+      <label className="btn sm">Import sticker sheet
+        <input type="file" accept="image/*" multiple hidden onChange={e => { importSheets([...e.target.files]); e.target.value = ''; }} />
+      </label>
+      <p className="hint">Upload a sticker sheet photo. Each sticker is cut out in your browser.</p>
+      <div className="sgrid">
+        {store.stickers.map(s => <div className="sbox" key={s.id}>
+          <button className="sitem" draggable title={s.name}
+            onDragStart={e => { e.dataTransfer.setData('text/sticker', JSON.stringify({ src: s.src })); e.dataTransfer.effectAllowed = 'copy'; }}
+            onClick={() => addSticker({ src: s.src })}>
+            <img src={s.src} alt={s.name} />
+          </button>
+          <button className="mini x" title="Remove" onClick={() => removeFromLibrary(s.id)}>✕</button>
+        </div>)}
+      </div>
+    </>;
+  }
+
+  // ---- modals ----
+  function renderModal() {
+    const m = modal;
+    if (m.type === 'url') return <Modal title="Add a picture from a link" onClose={() => setModal(null)}>
+      <p className="hint">Paste a full web address to a picture (starting with https://).</p>
+      <input autoFocus value={m.value} placeholder="https://..." onChange={e => setModal({ ...m, value: e.target.value })} />
+      <div className="row2">
+        <button className="btn ghost sm" onClick={() => setModal(null)}>Cancel</button>
+        <button className="btn sm" onClick={() => {
+          const v = m.value.trim();
+          if (/^https?:\/\//i.test(v)) { addPhoto(v); setModal(null); }
+          else flash('Please enter a link starting with https://');
+        }}>Add picture</button>
+      </div>
+    </Modal>;
+    if (m.type === 'newBoard' || m.type === 'newFolder' || m.type === 'rename') {
+      const isFolder = m.type === 'newFolder' || (m.type === 'rename' && m.target === 'folder');
+      const title = m.type === 'newBoard' ? 'New board' : m.type === 'newFolder' ? 'New folder' : (isFolder ? 'Rename folder' : 'Rename board');
+      const save = () => {
+        if (m.type === 'newBoard') createBoard(m.value);
+        else if (m.type === 'newFolder') createFolder(m.value);
+        else if (m.target === 'folder') renameFolder(m.id, m.value);
+        else renameBoard(m.id, m.value);
+        setModal(null);
+      };
+      return <Modal title={title} onClose={() => setModal(null)}>
+        <input autoFocus value={m.value} placeholder={isFolder ? 'Folder name' : 'Board name'} onChange={e => setModal({ ...m, value: e.target.value })} />
+        <div className="row2">
+          <button className="btn ghost sm" onClick={() => setModal(null)}>Cancel</button>
+          <button className="btn sm" onClick={save}>Save</button>
+        </div>
+      </Modal>;
+    }
+    if (m.type === 'delete') {
+      const isFolder = m.target === 'folder';
+      const target = isFolder ? store.folders.find(f => f.id === m.id) : store.boards.find(b => b.id === m.id);
+      return <Modal title={isFolder ? 'Delete this folder?' : 'Delete this board?'} onClose={() => setModal(null)}>
+        <p>{isFolder
+          ? '"' + (target ? target.name : '') + '" will be removed. Its boards move to Unfiled and are kept.'
+          : '"' + (target ? target.name : '') + '" and everything on it will be removed. This can\'t be undone.'}</p>
+        <div className="row2">
+          <button className="btn ghost sm" onClick={() => setModal(null)}>Cancel</button>
+          <button className="btn danger sm" onClick={() => { isFolder ? removeFolder(m.id) : removeBoard(m.id); setModal(null); }}>Delete</button>
+        </div>
+      </Modal>;
+    }
+    if (m.type === 'clear') return <Modal title="Clear this board?" onClose={() => setModal(null)}>
+      <p>All photos, notes and stickers on "{board.name}" will be removed. The background stays.</p>
+      <div className="row2">
+        <button className="btn ghost sm" onClick={() => setModal(null)}>Cancel</button>
+        <button className="btn danger sm" onClick={() => { clearBoard(); setModal(null); }}>Clear board</button>
+      </div>
+    </Modal>;
+    if (m.type === 'preview') return <Modal title="Your board as a picture" onClose={() => setModal(null)}>
+      <img className="preview" src={m.src} alt="Board export" />
+      <p className="hint">Press and hold (or right-click) the picture to save it.</p>
+      <div className="row2"><button className="btn sm" onClick={() => setModal(null)}>Close</button></div>
+    </Modal>;
+    return null;
+  }
+
+  return <div>
+    <aside className="side">
+      <div className="side-head">Soft-Board</div>
+      <div className="tabs">
+        <button className={'tab' + (tab === 'boards' ? ' on' : '')} onClick={() => setTab('boards')}>Boards</button>
+        <button className={'tab' + (tab === 'stickers' ? ' on' : '')} onClick={() => setTab('stickers')}>Stickers</button>
+      </div>
+      <div className="side-body">
+        {tab === 'boards' ? renderBoardsPanel() : renderStickersPanel()}
+      </div>
+    </aside>
+
+    <div className="toolbar">
+      <span className="bname" title={board.name}>{board.name}</span>
+      <label className="btn">+ Photo<input type="file" accept="image/*" hidden onChange={e => { handleFile(e.target.files[0]); e.target.value = ''; }} /></label>
+      <button className="btn" onClick={() => setModal({ type: 'url', value: '' })}>Image link</button>
+      <button className="btn" onClick={() => addText('note')}>Note</button>
+      <button className="btn" onClick={() => addText('sticky')}>Sticky</button>
+      <button className="btn" onClick={() => addText('quote')}>Quote</button>
+      <button className="btn" onClick={() => setTab('stickers')}>Stickers</button>
+      <select className="sel" value={board.bg} onChange={e => setBg(e.target.value)}>
+        {Object.entries(BGS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+      </select>
+      <button className="btn ghost" onClick={() => setModal({ type: 'clear' })}>Clear board</button>
+      <button className="btn" onClick={exportPng}>Export PNG</button>
+    </div>
+
+    <div className="stage">
+      <div ref={boardRef} className="board" style={BGS[board.bg] ? BGS[board.bg].css : BGS.cork.css}
+        onPointerDown={e => { if (e.target === boardRef.current) setSel(null); }}
+        onDragOver={e => e.preventDefault()} onDrop={onDrop}>
+        {items.map(renderItem)}
+      </div>
+    </div>
+
+    {selItem && renderInspector(selItem)}
+    {modal && renderModal()}
+    {toast && <div className="toast">{toast}</div>}
+  </div>;
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
