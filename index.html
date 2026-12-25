@@ -16,7 +16,7 @@
   .side-head { padding: 16px 16px 6px; font-size: 20px; font-weight: bold; color: #e0457b; }
   .tabs { display: flex; gap: 6px; padding: 4px 12px 10px; }
   .tab { flex: 1; font: inherit; font-size: 14px; padding: 8px; border-radius: 999px; border: 2px solid #f5b5cf; background: #fff; color: #e0457b; cursor: pointer; font-weight: bold; }
-  .tab.on { background: #e0457b; color: #fff; }
+  .tab.on { background: var(--accent); color: #fff; }
   .side-body { flex: 1; overflow: auto; padding: 4px 12px 16px; }
   .sec { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; opacity: .6; margin: 14px 4px 6px; }
   .row { display: flex; align-items: center; gap: 6px; padding: 7px 8px; border-radius: 12px; cursor: pointer; font-size: 14px; }
@@ -37,7 +37,7 @@
   .sbox .x { position: absolute; top: -4px; right: -4px; background: #fff; border-radius: 50%; box-shadow: 0 1px 3px rgba(0,0,0,.2); padding: 0 5px; font-size: 11px; }
   .toolbar { position: fixed; top: 12px; left: 290px; right: 12px; z-index: 50; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; background: rgba(255,255,255,.95); padding: 8px 12px; border-radius: 24px; box-shadow: 0 8px 24px rgba(90,42,72,.2); }
   .bname { font-weight: bold; color: #e0457b; margin-right: 6px; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .btn { display: inline-block; font: inherit; font-size: 14px; background: #e0457b; color: #fff; border: none; border-radius: 999px; padding: 8px 14px; cursor: pointer; font-weight: bold; box-shadow: 0 3px 0 #b02e5c; }
+  .btn { display: inline-block; font: inherit; font-size: 14px; background: var(--accent); color: #fff; border: none; border-radius: 999px; padding: 8px 14px; cursor: pointer; font-weight: bold; box-shadow: 0 3px 0 #b02e5c; }
   .btn:active { transform: translateY(2px); box-shadow: none; }
   .btn.ghost { background: #fff; color: #e0457b; box-shadow: 0 3px 0 #f1c2d4; }
   .btn.danger { background: #8e2a4e; }
@@ -73,6 +73,12 @@
   .modal input { width: 100%; padding: 10px; border-radius: 12px; border: 2px solid #f5b5cf; font: inherit; margin: 10px 0; }
   .modal .row2 { justify-content: flex-end; }
   .preview { max-width: 100%; max-height: 60vh; border-radius: 12px; display: block; margin: 8px 0; }
+  :root { --accent: #e0457b; }
+  .lab { display: block; margin: 10px 4px; font-size: 14px; }
+  .lab input[type=color] { margin-left: 8px; vertical-align: middle; width: 44px; height: 30px; border: none; background: none; padding: 0; cursor: pointer; }
+  .presets { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 6px; }
+  .preset { height: 56px; border-radius: 12px; border: 2px solid #fff; box-shadow: 0 0 0 1px #ddd; cursor: pointer; font: inherit; font-size: 12px; color: #fff; padding: 4px 6px; display: flex; align-items: flex-end; }
+  .preset span { background: rgba(0,0,0,.3); padding: 1px 6px; border-radius: 6px; }
   .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #5a2a48; color: #fff; padding: 10px 18px; border-radius: 999px; z-index: 200; font-size: 14px; }
 </style>
 </head>
@@ -97,6 +103,38 @@ const PAPERS = ['#ffffff', '#fff3b0', '#ffd6e7', '#d8f3dc', '#d9e8ff', '#e9dcff'
 const TAPES = ['#ffd6e7', '#c4f5e0', '#fff1a8', '#cfe8ff', '#e9dcff'];
 const TORN = 'polygon(0 3%, 6% 0, 12% 4%, 20% 0, 30% 3%, 40% 0, 52% 4%, 60% 0, 72% 3%, 82% 0, 92% 4%, 100% 1%, 98% 14%, 100% 28%, 97% 42%, 100% 58%, 98% 72%, 100% 88%, 96% 100%, 84% 97%, 72% 100%, 60% 96%, 48% 100%, 36% 97%, 24% 100%, 12% 96%, 0 100%, 3% 86%, 0 72%, 3% 58%, 0 42%, 3% 28%, 0 14%)';
 const TYPE_LABEL = { photo: 'Photo', note: 'Note', sticky: 'Sticky note', quote: 'Quote card', sticker: 'Sticker' };
+
+// ---------- Board designs ----------
+const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; };
+const PATTERNS = ['none', 'dots', 'lines', 'grid', 'checks', 'linen', 'vignette'];
+const PATTERN_LABELS = { none: 'Plain', dots: 'Dots', lines: 'Ruled lines', grid: 'Grid', checks: 'Gingham checks', linen: 'Linen weave', vignette: 'Velvet glow' };
+function designCss(d) {
+  const base = d.base || '#c9975f', pat = d.pat || '#50281a';
+  let img = 'none', size = 'auto';
+  switch (d.pattern) {
+    case 'vignette': return { background: 'radial-gradient(ellipse at center, ' + base + ' 0%, ' + pat + ' 100%)' };
+    case 'dots': img = 'radial-gradient(' + hexA(pat, .45) + ' 1.4px, transparent 1.8px)'; size = '14px 14px'; break;
+    case 'lines': img = 'repeating-linear-gradient(0deg, ' + hexA(pat, .25) + ' 0 1px, transparent 1px 28px)'; break;
+    case 'grid': img = 'linear-gradient(' + hexA(pat, .25) + ' 1px, transparent 1px), linear-gradient(90deg, ' + hexA(pat, .25) + ' 1px, transparent 1px)'; size = '40px 40px'; break;
+    case 'checks': img = 'conic-gradient(' + hexA(pat, .18) + ' 25%, transparent 0 50%, ' + hexA(pat, .18) + ' 0 75%, transparent 0)'; size = '40px 40px'; break;
+    case 'linen': img = 'repeating-linear-gradient(90deg, ' + hexA(pat, .1) + ' 0 1px, transparent 1px 4px), repeating-linear-gradient(0deg, ' + hexA(pat, .1) + ' 0 1px, transparent 1px 4px)'; break;
+    default: break;
+  }
+  return { backgroundColor: base, backgroundImage: img, backgroundSize: size };
+}
+const DEFAULT_SETTINGS = { accent: '#e0457b', defaultDesign: { base: '#c9975f', pattern: 'dots', pat: '#50281a' } };
+const PRESET_DESIGNS = [
+  { label: 'Cork', d: { base: '#c9975f', pattern: 'dots', pat: '#50281a' } },
+  { label: 'Cream paper', d: { base: '#f7efdc', pattern: 'lines', pat: '#7a5a32' } },
+  { label: 'Pastel grid', d: { base: '#fdeff6', pattern: 'grid', pat: '#e0457b' } },
+  { label: 'Dark velvet', d: { base: '#4a2860', pattern: 'vignette', pat: '#120818' } },
+  { label: 'Gingham', d: { base: '#f4efe6', pattern: 'checks', pat: '#2f4a7a' } },
+  { label: 'Linen', d: { base: '#efe6d6', pattern: 'linen', pat: '#8a7560' } },
+  { label: 'Lavender', d: { base: '#ece4f7', pattern: 'dots', pat: '#9b7fd0' } },
+  { label: 'Mint', d: { base: '#e3f6ee', pattern: 'grid', pat: '#2e9e6a' } },
+  { label: 'Midnight', d: { base: '#1f2f4d', pattern: 'dots', pat: '#a9d8ff' } },
+  { label: 'Blush', d: { base: '#ffe4ef', pattern: 'none', pat: '#e0457b' } }
+];
 
 // ---------- Built-in stickers (100, drawn in SVG) ----------
 const W = inner => '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">' + inner + '</svg>';
@@ -186,6 +224,71 @@ const CATS = [
 ];
 
 // Original simple sticker set kept so older boards still render
+// ---------- Postage stamps ----------
+const perforations = () => { let s = ''; for (let i = 4; i <= 96; i += 8) s += '<circle cx="' + i + '" cy="4" r="2.4" fill="#fff"/><circle cx="' + i + '" cy="96" r="2.4" fill="#fff"/><circle cx="4" cy="' + i + '" r="2.4" fill="#fff"/><circle cx="96" cy="' + i + '" r="2.4" fill="#fff"/>'; return s; };
+const pm = {
+  heart: '<path d="' + HEART + '" fill="' + P.red + '"/>',
+  star: '<polygon points="' + STAR + '" fill="' + P.gold + '"/>',
+  spark: '<path d="' + SPARK + '" fill="' + P.lilac + '"/>',
+  leaf: '<path d="' + LEAF + '" transform="translate(50 92)" fill="' + P.sage + '"/>'
+};
+const postage = (c, motif, value) => W(
+  '<rect x="4" y="4" width="92" height="92" fill="' + P[c] + '"/>' + perforations() +
+  '<rect x="14" y="14" width="72" height="72" fill="' + P.cream + '"/>' +
+  '<g transform="translate(24 24) scale(.52)">' + motif + '</g>' +
+  '<text x="88" y="26" font-family="Georgia, serif" font-size="11" font-weight="bold" text-anchor="end" fill="' + P[c] + '">' + value + '</text>'
+);
+CATS.push({ name: 'Postage stamps', items: [
+  postage('navy', pm.heart, '5¢'), postage('rose', pm.star, '20'), postage('mint', pm.spark, '1¢'), postage('sun', pm.leaf, '10'), postage('lilac', pm.heart, '2¢'),
+  postage('peach', pm.star, '15'), postage('sky', pm.spark, '8¢'), postage('red', pm.leaf, '50'), postage('gold', pm.heart, '1'), postage('sage', pm.star, '25')
+] });
+
+// ---------- More florals ----------
+const petals = (n, rx, ry, dist, fill, cFill, cr) => {
+  let s = '';
+  for (let i = 0; i < n; i++) s += '<ellipse cx="50" cy="' + (50 - dist) + '" rx="' + rx + '" ry="' + ry + '" fill="' + fill + '" transform="rotate(' + (360 * i / n) + ' 50 50)"/>';
+  return W(s + '<circle cx="50" cy="50" r="' + cr + '" fill="' + cFill + '"/>');
+};
+const miniFlower = (x, y, c) => {
+  let s = '';
+  for (let i = 0; i < 5; i++) { const a = 2 * Math.PI * i / 5; s += '<circle cx="' + (x + 7 * Math.cos(a)).toFixed(1) + '" cy="' + (y + 7 * Math.sin(a)).toFixed(1) + '" r="5.5" fill="' + P[c] + '"/>'; }
+  return s + '<circle cx="' + x + '" cy="' + y + '" r="3" fill="' + P.gold + '"/>';
+};
+const lavenderSprig = () => { let s = '<path d="M50 96 V30" stroke="#5a7d62" stroke-width="3"/>'; for (let i = 0; i < 7; i++) s += '<ellipse cx="' + (i % 2 ? 56 : 44) + '" cy="' + (18 + i * 9) + '" rx="6" ry="4.5" fill="' + P.lilac + '"/>'; return W(s); };
+const peony = () => {
+  let s = '';
+  for (let i = 0; i < 8; i++) { const a = 2 * Math.PI * i / 8; s += '<circle cx="' + (50 + 18 * Math.cos(a)).toFixed(1) + '" cy="' + (50 + 18 * Math.sin(a)).toFixed(1) + '" r="14" fill="' + P.plum + '"/>'; }
+  for (let i = 0; i < 6; i++) { const a = 2 * Math.PI * i / 6; s += '<circle cx="' + (50 + 10 * Math.cos(a)).toFixed(1) + '" cy="' + (50 + 10 * Math.sin(a)).toFixed(1) + '" r="9" fill="' + P.rose + '"/>'; }
+  return W(s + '<circle cx="50" cy="50" r="6" fill="' + P.red + '"/>');
+};
+CATS.push({ name: 'Florals', items: [
+  petals(12, 6, 16, 26, '#ffffff', P.sun, 9),
+  petals(14, 6, 18, 30, P.sun, '#8a5a2b', 14),
+  petals(4, 22, 24, 24, P.red, '#2b2b2b', 7),
+  petals(5, 20, 26, 22, P.rose, P.plum, 6),
+  petals(5, 14, 14, 20, '#ffd6e7', P.red, 5),
+  W('<path d="M30 40 Q28 70 50 82 Q72 70 70 40 L60 52 L50 38 L40 52 Z" fill="' + P.red + '"/><path d="M50 82 V97" stroke="#5a7d62" stroke-width="3"/>'),
+  W('<circle cx="50" cy="50" r="30" fill="' + P.red + '"/><path d="M30 50 Q30 30 50 30 Q70 30 70 50 Q70 70 50 70 Q30 70 30 50Z" fill="' + P.plum + '" opacity=".5"/><circle cx="50" cy="50" r="12" fill="' + P.red + '"/>'),
+  lavenderSprig(),
+  W('<path d="M30 40 Q32 70 30 96 M68 50 Q66 75 68 96 M50 60 V96" stroke="#5a7d62" stroke-width="3" fill="none"/>' + miniFlower(30, 36, 'rose') + miniFlower(68, 44, 'sun') + miniFlower(50, 64, 'sky')),
+  peony()
+] });
+
+// ---------- More stickers ----------
+const burst = c => { const p = []; for (let i = 0; i < 24; i++) { const r = i % 2 ? 30 : 46, a = Math.PI * 2 * i / 24; p.push((50 + r * Math.cos(a)).toFixed(1) + ',' + (50 + r * Math.sin(a)).toFixed(1)); } return W('<polygon points="' + p.join(' ') + '" fill="' + P[c] + '"/>'); };
+CATS.push({ name: 'More stickers', items: [
+  W('<circle cx="50" cy="56" r="30" fill="' + P.red + '"/><line x1="50" y1="26" x2="50" y2="86" stroke="#2b2b2b" stroke-width="3"/><circle cx="50" cy="22" r="10" fill="#2b2b2b"/><circle cx="36" cy="48" r="5" fill="#2b2b2b"/><circle cx="64" cy="48" r="5" fill="#2b2b2b"/><circle cx="38" cy="70" r="5" fill="#2b2b2b"/><circle cx="62" cy="70" r="5" fill="#2b2b2b"/>'),
+  W('<ellipse cx="50" cy="56" rx="30" ry="22" fill="' + P.sun + '"/><rect x="36" y="38" width="6" height="36" fill="#2b2b2b" opacity=".85"/><rect x="52" y="38" width="6" height="36" fill="#2b2b2b" opacity=".85"/><ellipse cx="38" cy="30" rx="10" ry="8" fill="#fff" opacity=".8"/><ellipse cx="62" cy="30" rx="10" ry="8" fill="#fff" opacity=".8"/>'),
+  W('<polygon points="56,8 28,56 48,56 42,92 72,44 52,44 60,8" fill="' + P.sun + '" stroke="' + P.gold + '" stroke-width="2"/>'),
+  W('<circle cx="50" cy="50" r="24" fill="' + P.lilac + '"/><ellipse cx="50" cy="50" rx="44" ry="12" fill="none" stroke="' + P.gold + '" stroke-width="5" transform="rotate(-20 50 50)"/>'),
+  W('<ellipse cx="50" cy="66" rx="20" ry="17" fill="' + P.plum + '"/><ellipse cx="28" cy="42" rx="8" ry="10" fill="' + P.plum + '"/><ellipse cx="42" cy="28" rx="8" ry="10" fill="' + P.plum + '"/><ellipse cx="58" cy="28" rx="8" ry="10" fill="' + P.plum + '"/><ellipse cx="72" cy="42" rx="8" ry="10" fill="' + P.plum + '"/>'),
+  W('<path d="M50 6 C70 30 84 46 76 70 C70 90 30 90 24 70 C18 52 34 42 38 26 C46 38 50 44 50 46 C56 30 52 18 50 6Z" fill="' + P.sun + '"/><path d="M50 50 C60 62 64 70 58 80 C54 86 46 86 42 80 C38 72 42 62 50 50Z" fill="' + P.red + '"/>'),
+  W('<path d="M50 8 C50 8 22 46 22 62 A28 28 0 0 0 78 62 C78 46 50 8 50 8Z" fill="' + P.sky + '"/><ellipse cx="38" cy="62" rx="5" ry="9" fill="#fff" opacity=".6"/>'),
+  burst('sun'),
+  W('<path d="M50 6 C74 6 80 30 78 46 C76 62 60 66 50 66 C40 66 24 62 22 46 C20 30 26 6 50 6Z" fill="' + P.rose + '"/><rect x="40" y="66" width="20" height="12" rx="3" fill="' + P.gold + '"/><line x1="42" y1="66" x2="36" y2="78" stroke="#5a2a48" stroke-width="2"/><line x1="58" y1="66" x2="64" y2="78" stroke="#5a2a48" stroke-width="2"/><path d="M50 6 V66 M36 14 Q50 30 36 46 M64 14 Q50 30 64 46" fill="none" stroke="#fff" stroke-width="2" opacity=".6"/>'),
+  W('<path d="M18 40 H72 V62 A22 22 0 0 1 18 62 Z" fill="' + P.mint + '"/><path d="M72 46 Q92 46 88 60 Q84 70 70 66" fill="none" stroke="' + P.mint + '" stroke-width="5"/><path d="M34 26 Q38 16 34 8 M50 26 Q54 16 50 8" fill="none" stroke="#9aa5b1" stroke-width="3" stroke-linecap="round"/>')
+] });
+
 const OLD_STICKERS = {
   star: W('<polygon points="' + STAR + '" fill="#ffd54f" stroke="#e0a800" stroke-width="2"/>'),
   heart: W('<path d="' + HEART + '" fill="#ff8fb8"/>'),
@@ -210,7 +313,7 @@ const PRESETS = {
 };
 
 function defaultStore() {
-  return { currentId: 'b1', folders: [], stickers: [], boards: [{ id: 'b1', name: 'My First Board', bg: 'cork', folderId: null, lastOpened: Date.now(), items: [
+  return { currentId: 'b1', folders: [], stickers: [], settings: { ...DEFAULT_SETTINGS, defaultDesign: { ...DEFAULT_SETTINGS.defaultDesign } }, boards: [{ id: 'b1', name: 'My First Board', bg: 'cork', folderId: null, lastOpened: Date.now(), items: [
     { id: 'welcome', type: 'sticky', x: 120, y: 110, w: 240, h: 200, rot: -3, z: 1, text: 'Welcome! Pick a board from the sidebar, then add photos, notes and stickers. Drag, resize and rotate anything.', font: 'Comic Sans MS', color: '#2b2b2b', bg: '#fff3b0', size: 18 }
   ] }] };
 }
@@ -222,6 +325,7 @@ function loadStore() {
       if (s && Array.isArray(s.boards) && s.boards.length) {
         s.folders = Array.isArray(s.folders) ? s.folders : [];
         s.stickers = Array.isArray(s.stickers) ? s.stickers : [];
+        s.settings = { ...DEFAULT_SETTINGS, ...(s.settings || {}), defaultDesign: { ...DEFAULT_SETTINGS.defaultDesign, ...((s.settings && s.settings.defaultDesign) || {}) } };
         s.boards = s.boards.map(b => ({ folderId: null, lastOpened: 0, ...b }));
         if (!s.boards.find(b => b.id === s.currentId)) s.currentId = s.boards[0].id;
         return s;
@@ -366,6 +470,8 @@ function App() {
 
   function flash(msg) { setToast(msg); setTimeout(() => setToast(''), 3500); }
 
+  useEffect(() => { document.documentElement.style.setProperty('--accent', store.settings.accent); }, [store.settings.accent]);
+
   useEffect(() => {
     const t = setTimeout(() => {
       try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); }
@@ -432,7 +538,7 @@ function App() {
   }
   function createBoard(name, folderId) {
     const id = uid();
-    setStore(s => ({ ...s, boards: [...s.boards, { id, name: name.trim() || 'Untitled board', bg: 'cork', items: [], folderId: folderId || null, lastOpened: Date.now() }], currentId: id }));
+    setStore(s => ({ ...s, boards: [...s.boards, { id, name: name.trim() || 'Untitled board', design: { ...s.settings.defaultDesign }, items: [], folderId: folderId || null, lastOpened: Date.now() }], currentId: id }));
     setSel(null);
   }
   function renameBoard(id, name) {
@@ -713,6 +819,39 @@ function App() {
     </>;
   }
 
+  // ---- design & settings ----
+  function setDesign(patch) {
+    setStore(s => ({ ...s, boards: s.boards.map(b => b.id === s.currentId ? { ...b, design: { ...(b.design || s.settings.defaultDesign), ...patch } } : b) }));
+  }
+  function setDefaultDesign(d) { setStore(s => ({ ...s, settings: { ...s.settings, defaultDesign: { ...d } } })); }
+  function setAccent(c) { setStore(s => ({ ...s, settings: { ...s.settings, accent: c } })); }
+  function resetSettings() { setStore(s => ({ ...s, settings: { ...DEFAULT_SETTINGS, defaultDesign: { ...DEFAULT_SETTINGS.defaultDesign } } })); }
+
+  function renderSettingsPanel() {
+    const d = board.design || store.settings.defaultDesign;
+    return <>
+      <div className="sec">Current board: {board.name}</div>
+      <label className="lab">Base color <input type="color" value={d.base} onChange={e => setDesign({ base: e.target.value })} /></label>
+      <label className="lab">Pattern
+        <select className="sel" style={{ marginLeft: 8 }} value={d.pattern} onChange={e => setDesign({ pattern: e.target.value })}>
+          {PATTERNS.map(p => <option key={p} value={p}>{PATTERN_LABELS[p]}</option>)}
+        </select>
+      </label>
+      <label className="lab">Pattern color <input type="color" value={d.pat} onChange={e => setDesign({ pat: e.target.value })} /></label>
+      <div className="row2"><button className="btn sm" onClick={() => setDefaultDesign(d)}>Use for new boards</button></div>
+
+      <div className="sec">Presets</div>
+      <div className="presets">
+        {PRESET_DESIGNS.map(p => <button key={p.label} className="preset" title={p.label} style={designCss(p.d)} onClick={() => setDesign({ ...p.d })}><span>{p.label}</span></button>)}
+      </div>
+
+      <div className="sec">App colors</div>
+      <label className="lab">Buttons and highlights <input type="color" value={store.settings.accent} onChange={e => setAccent(e.target.value)} /></label>
+      <div className="row2"><button className="btn sm ghost" onClick={resetSettings}>Reset app colors</button></div>
+      <p className="hint">Designs and colors are saved in this browser.</p>
+    </>;
+  }
+
   // ---- modals ----
   function renderModal() {
     const m = modal;
@@ -780,9 +919,10 @@ function App() {
       <div className="tabs">
         <button className={'tab' + (tab === 'boards' ? ' on' : '')} onClick={() => setTab('boards')}>Boards</button>
         <button className={'tab' + (tab === 'stickers' ? ' on' : '')} onClick={() => setTab('stickers')}>Stickers</button>
+        <button className={'tab' + (tab === 'settings' ? ' on' : '')} onClick={() => setTab('settings')}>Design</button>
       </div>
       <div className="side-body">
-        {tab === 'boards' ? renderBoardsPanel() : renderStickersPanel()}
+        {tab === 'boards' ? renderBoardsPanel() : tab === 'stickers' ? renderStickersPanel() : renderSettingsPanel()}
       </div>
     </aside>
 
@@ -794,15 +934,13 @@ function App() {
       <button className="btn" onClick={() => addText('sticky')}>Sticky</button>
       <button className="btn" onClick={() => addText('quote')}>Quote</button>
       <button className="btn" onClick={() => setTab('stickers')}>Stickers</button>
-      <select className="sel" value={board.bg} onChange={e => setBg(e.target.value)}>
-        {Object.entries(BGS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-      </select>
+      <button className="btn ghost" onClick={() => setTab('settings')}>Design</button>
       <button className="btn ghost" onClick={() => setModal({ type: 'clear' })}>Clear board</button>
       <button className="btn" onClick={exportPng}>Export PNG</button>
     </div>
 
     <div className="stage">
-      <div ref={boardRef} className="board" style={BGS[board.bg] ? BGS[board.bg].css : BGS.cork.css}
+      <div ref={boardRef} className="board" style={designCss(board.design || store.settings.defaultDesign)}
         onPointerDown={e => { if (e.target === boardRef.current) setSel(null); }}
         onDragOver={e => e.preventDefault()} onDrop={onDrop}>
         {items.map(renderItem)}
